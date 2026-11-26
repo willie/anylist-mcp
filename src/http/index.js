@@ -14,7 +14,7 @@ import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 
 import { getDb, loadAllowedEmails, deleteExpiredTokens } from "./db.js";
 import { getOrCreateSession, IDLE_TIMEOUT_MS } from "./session-manager.js";
-import oauthRouter, { requireBearerToken } from "./auth/oauth.js";
+import oauthRouter, { requireBearerToken, basePath } from "./auth/oauth.js";
 import onboardingRouter from "./onboarding.js";
 import { registerAllTools } from "../tools/index.js";
 import { createSessionStore } from "./mcp-sessions.js";
@@ -106,6 +106,7 @@ app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "html");
 const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+app.locals.basePath = basePath(); // {{basePath}} in every view
 app.engine("html", (filePath, options, callback) => {
   try {
     let content = readFileSync(filePath, "utf8");
