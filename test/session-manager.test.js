@@ -6,7 +6,7 @@ import path from "node:path";
 import { startAnyListStandIn } from "./anylist-stand-in.js";
 
 describe("session manager", () => {
-  let getOrCreateSession, evictSession;
+  let anyListStorageDir, getOrCreateSession, evictSession;
   let standIn;
 
   before(async () => {
@@ -16,16 +16,17 @@ describe("session manager", () => {
     const db = await import("../src/http/db.js");
     db.createUser({ id: "user-a", email: "a@example.com" });
     db.upsertAnyListCredentials("user-a", { username: "a@example.com", password: "pw", defaultListName: "Groceries" });
-    ({ getOrCreateSession, evictSession } = await import("../src/http/session-manager.js"));
+    ({ anyListStorageDir, getOrCreateSession, evictSession } = await import("../src/http/session-manager.js"));
   });
 
   after(() => standIn.close());
 
-  it("keeps each user's AnyList files on the data volume", async () => {
+  it("keeps each user's AnyList files on the data volume, one directory per AnyList account", async () => {
     const client = await getOrCreateSession("user-a");
-    const dir = path.join(process.env.DATA_DIR, "anylist", "user-a");
-    assert.equal(client._storageDir, dir);
-    assert.ok(existsSync(dir));
+    assert.equal(path.dirname(client._storageDir), path.join(process.env.DATA_DIR, "anylist", "user-a"));
+    assert.ok(existsSync(client._storageDir));
+    assert.equal(anyListStorageDir("user-a", " A@Example.com "), client._storageDir);
+    assert.notEqual(anyListStorageDir("user-a", "other@example.com"), client._storageDir);
     evictSession("user-a");
   });
 

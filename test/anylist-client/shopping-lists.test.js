@@ -26,9 +26,11 @@ export async function runShoppingListsTests(client) {
   // These use the shared client: a fresh one would sign in and sync again.
   await test('connect with explicit list name switches to that list', async () => {
     const listName = process.env.ANYLIST_LIST_NAME;
-    await client.connect(listName);
-    if (!client.targetList) throw new Error('Should have a targetList after connect');
-    if (client.targetList.name !== listName) throw new Error(`Expected "${listName}", got "${client.targetList.name}"`);
+    const fresh = await createConnectedClient(listName);
+    const list = await fresh.connect(listName);
+    if (!list) throw new Error('connect() should return the list');
+    if (list.name !== listName) throw new Error(`Expected "${listName}", got "${list.name}"`);
+    await fresh.disconnect();
   });
 
   await test('connect to same list is idempotent (reuses client)', async () => {
@@ -57,7 +59,8 @@ export async function runShoppingListsTests(client) {
   });
 
   await test('getFavoriteItems returns array', async () => {
-    const items = await client.getFavoriteItems();
+    const listName = process.env.ANYLIST_LIST_NAME;
+    const items = await client.getFavoriteItems(await client.connect(listName));
     if (!Array.isArray(items)) throw new Error('getFavoriteItems() should return an array');
     if (items.length > 0) {
       const item = items[0];
@@ -66,7 +69,8 @@ export async function runShoppingListsTests(client) {
   });
 
   await test('getRecentItems returns array', async () => {
-    const items = await client.getRecentItems();
+    const listName = process.env.ANYLIST_LIST_NAME;
+    const items = await client.getRecentItems(await client.connect(listName));
     if (!Array.isArray(items)) throw new Error('getRecentItems() should return an array');
     if (items.length > 0) {
       const item = items[0];

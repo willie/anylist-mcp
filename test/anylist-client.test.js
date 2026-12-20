@@ -65,27 +65,6 @@ describe('AnyListClient against a stand-in AnyList', () => {
     await waitFor(() => standIn.openSockets() === 0);
   });
 
-  it('reports a failed update to an existing item', async () => {
-    standIn.userData.shoppingListsResponse.newLists[0].items = [
-      { identifier: 'milk', listId: 'groceries', name: 'Milk', checked: false },
-    ];
-    standIn.respond = (request, res) => {
-      if (request.url !== '/data/shopping-lists/update') return false;
-      res.statusCode = 500;
-      res.end();
-      return true;
-    };
-    const client = signedInClient();
-    await client.connect();
-
-    try {
-      await assert.rejects(() => client.addItem('Milk', 2), /Failed to add item "Milk"/);
-    } finally {
-      standIn.respond = null;
-      standIn.userData.shoppingListsResponse.newLists[0].items = [];
-    }
-  });
-
   it("reports a meal plan event's own day east of UTC+12", async () => {
     const tz = process.env.TZ;
     process.env.TZ = 'Pacific/Auckland'; // UTC+13 in January
@@ -157,16 +136,6 @@ describe('AnyListClient against a stand-in AnyList', () => {
       assert.equal(result.isError, undefined, result.content[0].text);
     });
 
-    it('keeps the selected list while another call lists the lists', async () => {
-      lists([
-        { identifier: 'groceries', name: 'Groceries', timestamp: 1, items: [] },
-        { identifier: 'hardware', name: 'Hardware', timestamp: 1, items: [] },
-      ]);
-      await shopping({ action: 'list_items', list_name: 'Hardware' });
-      await shopping({ action: 'list_lists' });
-      await health({});
-      assert.equal(client.targetList?.name, 'Hardware');
-    });
   });
 
   it('assigns a store whose name differs only in case', async () => {

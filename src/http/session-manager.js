@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import AnyListClient from "../anylist-client.js";
@@ -8,8 +9,6 @@ export const IDLE_TIMEOUT_MS =
 
 // Map of userId → { client: AnyListClient, timer: NodeJS.Timeout }
 const sessions = new Map();
-// Map of userId → a credential change in progress; no session starts until it ends.
-const credentialChanges = new Map();
 
 /**
  * Get or create an AnyListClient for a user, keeping the connection alive.
@@ -20,10 +19,6 @@ const credentialChanges = new Map();
  * @returns {Promise<AnyListClient>}
  */
 export async function getOrCreateSession(userId) {
-  while (credentialChanges.has(userId)) {
-    await credentialChanges.get(userId).catch(() => {});
-  }
-
   if (sessions.has(userId)) {
     const session = sessions.get(userId);
     resetIdleTimer(userId, session);
@@ -39,7 +34,7 @@ export async function getOrCreateSession(userId) {
     username: creds.username,
     password: creds.password,
     defaultListName: creds.defaultListName,
-    storageDir: anyListStorageDir(userId),
+    storageDir: anyListStorageDir(userId, creds.username),
   });
 
   const session = { client, timer: null };
@@ -50,39 +45,16 @@ export async function getOrCreateSession(userId) {
 }
 
 /**
- * The directory for a user's AnyList tokens and saved account. It is on the
- * data volume, so both survive restarts.
+ * The directory for a user's tokens and saved account for one AnyList
+ * account, on the data volume so both survive restarts. anylist-js can't tell
+ * whose saved tokens it reads (it keys them by password only), so each AnyList
+ * account gets its own: a session never finds another account's there.
  */
-export function anyListStorageDir(userId) {
-  const dir = path.join(DATA_DIR, "anylist", userId);
+export function anyListStorageDir(userId, email) {
+  const account = createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 16);
+  const dir = path.join(DATA_DIR, "anylist", userId, account);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   return dir;
-}
-
-/**
- * Run `change` (check and store new credentials) with the user's session
- * closed. Sessions asked for meanwhile wait and then start with whatever
- * credentials it stored. Concurrent changes for one user run one at a time.
- */
-export async function changeCredentials(userId, change) {
-  while (credentialChanges.has(userId)) {
-    await credentialChanges.get(userId).catch(() => {});
-  }
-
-  const running = (async () => {
-    evictSession(userId);
-    try {
-      return await change();
-    } finally {
-      evictSession(userId);
-    }
-  })();
-  credentialChanges.set(userId, running);
-  try {
-    return await running;
-  } finally {
-    credentialChanges.delete(userId);
-  }
 }
 
 /**

@@ -41,12 +41,16 @@ export async function startAnyListStandIn() {
         newLists: [{ identifier: 'groceries', name: 'Groceries', timestamp: 1, items: [] }],
         listResponses: [],
       },
+      // anylist-js reads calendarId and recipeDataId from every sync.
+      mealPlanningCalendarResponse: { calendarId: 'calendar' },
+      recipeDataResponse: { recipeDataId: 'recipes', recipes: [] },
       starterListsResponse: {
         recentItemListsResponse: { listResponses: [] },
         favoriteItemListsResponse: { listResponses: [] },
       },
     },
     respond: null,
+    closeSockets: false,
     openSockets() {
       return this.sockets.filter((s) => s.readyState === WS.OPEN).length;
     },
@@ -55,10 +59,11 @@ export async function startAnyListStandIn() {
   const server = http.createServer((req, res) => {
     const chunks = [];
     req.on('data', (chunk) => chunks.push(chunk));
-    req.on('end', () => {
+    req.on('end', async () => {
       const request = { url: req.url, body: Buffer.concat(chunks) };
       standIn.requests.push(request);
-      if (standIn.respond && standIn.respond(request, res)) return;
+      // respond may answer (true), pass (false), or hold the request and pass later.
+      if (standIn.respond && await standIn.respond(request, res)) return;
       if (req.url === '/auth/token') {
         const email = formPart(request.body, 'email').toString();
         standIn.tokensIssued++;
@@ -78,6 +83,7 @@ export async function startAnyListStandIn() {
   const wss = new WS.Server({ server });
   wss.on('connection', (socket) => {
     standIn.sockets.push(socket);
+    if (standIn.closeSockets) socket.close(); // the websocket is down
     socket.on('message', (data) => socket.send(data.toString())); // answer heartbeats
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

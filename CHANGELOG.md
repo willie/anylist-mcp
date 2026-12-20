@@ -1,3 +1,31 @@
+## [1.9.7](https://github.com/bobby060/anylist-mcp/compare/v1.9.6...v1.9.7) (2026-12-12)
+
+
+### Bug Fixes
+
+* close AnyList websocket when a session is evicted ([2482a2a](https://github.com/bobby060/anylist-mcp/commit/2482a2a10f6d68ebd2e442f0a86477d899ff0b33))
+
+## [1.9.6](https://github.com/bobby060/anylist-mcp/compare/v1.9.5...v1.9.6) (2026-11-28)
+
+
+### Bug Fixes
+
+* describe AnyList step formatting in the recipes steps parameter ([64d2bbc](https://github.com/bobby060/anylist-mcp/commit/64d2bbc6e8eb30ff5fda94e7ed21baa4ae6a8b9a))
+
+## [1.9.5](https://github.com/bobby060/anylist-mcp/compare/v1.9.4...v1.9.5) (2026-11-28)
+
+
+### Bug Fixes
+
+* honor a BASE_URL path prefix in redirects and form actions ([482f624](https://github.com/bobby060/anylist-mcp/commit/482f62426d6c48d38a749e889eb254b256a4518f))
+
+## [1.9.4](https://github.com/bobby060/anylist-mcp/compare/v1.9.3...v1.9.4) (2026-11-28)
+
+
+### Bug Fixes
+
+* **http:** omit null client_secret in dynamic client registration ([93c17cf](https://github.com/bobby060/anylist-mcp/commit/93c17cf6e5829a26ad22a0d8d63dc8861f55db6b))
+
 ## [1.9.3](https://github.com/bobby060/anylist-mcp/compare/v1.9.2...v1.9.3) (2026-11-14)
 
 
