@@ -170,7 +170,7 @@ app.use(onboardingRouter);
 const mcpSessions = createSessionStore({ idleMs: IDLE_TIMEOUT_MS });
 
 function createMcpServer(userId) {
-  const mcpServer = new McpServer({ name: "anylist-mcp-server", version: "1.9.7" });
+  const mcpServer = new McpServer({ name: "anylist-mcp-server", version: "1.9.10" });
   registerAllTools(mcpServer, () => getOrCreateSession(userId));
   return mcpServer;
 }
